@@ -24,11 +24,12 @@ use Symfony\Component\Serializer\Annotation\Groups;
         new Get(
             controller: PocketMoneyProcessor::class,
             description: 'Process due pocket money and returns the account.',
+            security: "is_granted('ROLE_ADMIN') or object.getUser().getId() == user.getId()",
         ),
         new GetCollection(),
-        new Post(),
-        new Put(),
-        new Patch(),
+        new Post(security: "is_granted('ROLE_ADMIN')"),
+        new Put(security: "is_granted('ROLE_ADMIN')"),
+        new Patch(security: "is_granted('ROLE_ADMIN')"),
     ],
     normalizationContext: ['groups' => ['account']]
 )]

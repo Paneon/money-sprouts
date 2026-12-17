@@ -18,10 +18,10 @@ class UserTest extends ApiTestCase
     public function testGetCollection(): void
     {
         AvatarFactory::createMany(2);
-        UserFactory::createMany(10);
+        UserFactory::createMany(9);
+        $admin = UserFactory::new()->admin('secret')->create()->object();
 
-
-        $response = static::createClient()->request('GET', '/api/users');
+        $response = static::createClient()->loginUser($admin)->request('GET', '/api/users');
 
         $this->assertResponseIsSuccessful();
         $this->assertJsonContains([

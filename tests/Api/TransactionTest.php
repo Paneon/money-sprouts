@@ -35,7 +35,8 @@ class TransactionTest extends ApiTestCase
         DefaultCategoriesStory::load();
         DefaultTransactionStory::load();
 
-        $response = static::createClient()->request('GET', '/api/transactions');
+        $admin = UserFactory::new()->admin('secret')->create()->object();
+        $response = static::createClient()->loginUser($admin)->request('GET', '/api/transactions');
         $this->assertResponseIsSuccessful();
         // Asserts that the returned content type is JSON-LD (the default)
         $this->assertResponseHeaderSame('content-type', 'application/ld+json; charset=utf-8');
@@ -56,8 +57,10 @@ class TransactionTest extends ApiTestCase
 
     public function testCreateTransaction(): void
     {
-        $randomAccount = (AccountFactory::random())->getId();
-        $response = static::createClient()->request('POST', '/api/transactions', ['json' => [
+        $account = AccountFactory::random();
+        $randomAccount = $account->getId();
+        $client = static::createClient()->loginUser($account->getUser());
+        $response = $client->request('POST', '/api/transactions', ['json' => [
             'title' => 'Some Transaction',
             'account' => '/api/accounts/' . $randomAccount,
             'type' => TransactionType::EARNING,
@@ -78,16 +81,15 @@ class TransactionTest extends ApiTestCase
     public function testCreateInvalidTransaction(): void
     {
         $userIri = '/api/users/' . $this->user->getId();
-        static::createClient()->request('POST', '/api/transactions', ['json' => [
+        $admin = UserFactory::new()->admin('secret')->create()->object();
+        static::createClient()->loginUser($admin)->request('POST', '/api/transactions', ['json' => [
             'user' => $userIri,
             'title' => 'Some Transaction',
         ]]);
-        $this->assertResponseStatusCodeSame(Response::HTTP_INTERNAL_SERVER_ERROR);
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         $this->assertResponseHeaderSame('content-type', 'application/ld+json; charset=utf-8');
         $this->assertJsonContains([
-            '@context' => '/api/contexts/Error',
-            '@type' => 'hydra:Error',
-            'hydra:title' => 'An error occurred',
+            '@type' => 'ConstraintViolationList',
         ]);
     }
 
@@ -96,7 +98,8 @@ class TransactionTest extends ApiTestCase
         DefaultCategoriesStory::load();
         $transaction = ExpenseFactory::createOne();
 
-        $client = static::createClient();
+        $admin = UserFactory::new()->admin('secret')->create()->object();
+        $client = static::createClient()->loginUser($admin);
 
         // Use the PATCH method here to do a partial update
         $client->request('PATCH', '/api/transactions/' . $transaction->getId(), [
@@ -118,8 +121,8 @@ class TransactionTest extends ApiTestCase
     {
         DefaultCategoriesStory::load();
         $transaction = ExpenseFactory::createOne();
-        $id = $transaction->getId();
-        $client = static::createClient();
+        $admin = UserFactory::new()->admin('secret')->create()->object();
+        $client = static::createClient()->loginUser($admin);
         $client->request('DELETE', '/api/transactions/' . $transaction->getId());
         $this->assertResponseStatusCodeSame(Response::HTTP_METHOD_NOT_ALLOWED);
     }

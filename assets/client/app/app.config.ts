@@ -8,7 +8,7 @@ import {
     NavigationError,
 } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { DatePipe, registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import localeEn from '@angular/common/locales/en';
@@ -18,6 +18,7 @@ import { provideTranslateService, TranslateLoader } from '@ngx-translate/core';
 import { customTranslate } from './services/customTranslate.loader';
 import { routes } from './routes';
 import { pagesProviders } from './providers/pages.providers';
+import { unauthorizedInterceptor } from './interceptors/unauthorized.interceptor';
 
 function navigationErrorHandler(error: NavigationError): void {
     console.error('Navigation Error:', error);
@@ -39,7 +40,7 @@ export const appConfig = {
         }),
         { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: DatePipe, useValue: new DatePipe('de-DE') },
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([unauthorizedInterceptor])),
         provideAnimations(),
         provideRouter(
             routes,

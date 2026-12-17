@@ -17,17 +17,25 @@ use ApiPlatform\Metadata\Put;
 use App\Enum\TransactionType;
 use App\Repository\TransactionRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: TransactionRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new Get(),
+        new Get(security: "is_granted('ROLE_ADMIN') or object.getAccount().getUser().getId() == user.getId()"),
         new GetCollection(),
-        new Post(),
-        new Put(),
-        new Patch(),
+        // Only title, value and account are writable on create, so a child cannot pre-approve,
+        // mark a booking as pocket money or backdate it. A missing account is left to validation (422).
+        new Post(
+            denormalizationContext: ['groups' => ['transaction:create']],
+            securityPostDenormalize: "is_granted('ROLE_ADMIN') or object.getAccount() === null "
+                .'or (object.getAccount().getUser().getId() == user.getId() and not object.isApplied())',
+        ),
+        new Put(security: "is_granted('ROLE_ADMIN')"),
+        new Patch(security: "is_granted('ROLE_ADMIN')"),
     ]
 )]
 #[ApiFilter(NumericFilter::class, properties: ['account.id'])]
@@ -36,16 +44,26 @@ class Transaction
 {
     use TimestampableEntity;
 
+    /** Upper bound for a single booking: 10,000.00 in cents. */
+    public const MAX_ABSOLUTE_VALUE = 1_000_000;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['transaction:create'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $title = null;
 
     #[ORM\Column]
     #[ApiProperty(description: 'The value of the transaction in cents.')]
+    #[Groups(['transaction:create'])]
+    #[Assert\NotNull]
+    #[Assert\NotEqualTo(0)]
+    #[Assert\Range(min: -self::MAX_ABSOLUTE_VALUE, max: self::MAX_ABSOLUTE_VALUE)]
     private ?int $value = null;
 
     #[ORM\Column]
@@ -65,6 +83,8 @@ class Transaction
 
     #[ORM\ManyToOne(inversedBy: 'transactions')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['transaction:create'])]
+    #[Assert\NotNull]
     private ?Account $account = null;
 
     public function getId(): ?int

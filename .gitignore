@@ -72,8 +72,7 @@ yarn-error.log
 ###< symfony/webpack-encore-bundle ###
 proxy.conf.json
 .env.development
-
-###> friendsofphp/php-cs-fixer ###
+###> php-cs-fixer/shim ###
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
-###< friendsofphp/php-cs-fixer ###
+###< php-cs-fixer/shim ###

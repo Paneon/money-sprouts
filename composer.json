@@ -127,8 +127,8 @@
   "require-dev": {
     "dama/doctrine-test-bundle": "^7.2",
     "doctrine/doctrine-fixtures-bundle": "^3.4",
-    "friendsofphp/php-cs-fixer": "^3.93",
     "justinrainbow/json-schema": "^5.2",
+    "php-cs-fixer/shim": "^3.95",
     "phpstan/phpstan": "^1.10",
     "phpunit/phpunit": "^9.5",
     "slevomat/coding-standard": "^8.13",
