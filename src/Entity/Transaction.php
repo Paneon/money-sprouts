@@ -23,11 +23,16 @@ use Symfony\Component\Serializer\Annotation\SerializedName;
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new Get(),
+        new Get(security: "is_granted('ROLE_ADMIN') or object.getAccount().getUser().getId() == user.getId()"),
         new GetCollection(),
-        new Post(),
-        new Put(),
-        new Patch(),
+        // Non-admins may only book on their own accounts, and never pre-approved:
+        // approval (applied = true) stays with the parent via the admin.
+        new Post(
+            securityPostDenormalize: "is_granted('ROLE_ADMIN') or (object.getAccount() "
+                ."and object.getAccount().getUser().getId() == user.getId() and not object.isApplied())",
+        ),
+        new Put(security: "is_granted('ROLE_ADMIN')"),
+        new Patch(security: "is_granted('ROLE_ADMIN')"),
     ]
 )]
 #[ApiFilter(NumericFilter::class, properties: ['account.id'])]

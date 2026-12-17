@@ -38,6 +38,7 @@ security:
     - { path: ^/$, roles: PUBLIC_ACCESS }
     - { path: ^/login$, roles: PUBLIC_ACCESS }
     - { path: ^/admin, roles: ROLE_ADMIN }
+    - { path: ^/api, roles: ROLE_USER }
     - { path: ^/accounts/, roles: ROLE_USER }
     - { path: ^/user/, roles: ROLE_USER }
     - { path: ^/dashboard, roles: ROLE_USER }
