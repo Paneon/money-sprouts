@@ -86,12 +86,10 @@ class TransactionTest extends ApiTestCase
             'user' => $userIri,
             'title' => 'Some Transaction',
         ]]);
-        $this->assertResponseStatusCodeSame(Response::HTTP_INTERNAL_SERVER_ERROR);
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         $this->assertResponseHeaderSame('content-type', 'application/ld+json; charset=utf-8');
         $this->assertJsonContains([
-            '@context' => '/api/contexts/Error',
-            '@type' => 'hydra:Error',
-            'hydra:title' => 'An error occurred',
+            '@type' => 'ConstraintViolationList',
         ]);
     }
 
